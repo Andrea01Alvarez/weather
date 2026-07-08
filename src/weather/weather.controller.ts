@@ -35,4 +35,37 @@ export class WeatherController {
       country: place.country,
     };
   }
+
+  private async getForecast(latitude: number, longitude: number) {
+    const url = 'https://api.open-meteo.com/v1/forecast';
+
+    const forecast = await firstValueFrom(
+      this.httpService.get(url, {
+        params: {
+          latitude,
+          longitude,
+          hourly:
+            'temperature_2m,relative_humidity_2m,rain,precipitation,precipitation_probability,cloud_cover_low,cloud_cover_high,visibility,uv_index,snowfall,is_day,sunshine_duration,weather_code',
+          daily:
+            'sunrise,sunset,daylight_duration,sunshine_duration,uv_index_max,weather_code,temperature_2m_max,temperature_2m_min',
+          current:
+            'temperature_2m,is_day,rain,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m,weather_code,apparent_temperature,surface_pressure',
+          timezone: 'auto',
+        },
+      }),
+    );
+
+    const dataWetaher = forecast.data;
+    console.log(dataWetaher);
+
+    const data = {
+      current: dataWetaher.current,
+      hourly: dataWetaher.hourly,
+      daily: dataWetaher.daily,
+    };
+
+    return {
+      data,
+    };
+  }
 }
