@@ -5,6 +5,23 @@ import { firstValueFrom } from 'rxjs';
 @Injectable()
 export class WeatherService {
   constructor(private readonly httpService: HttpService) {}
+
+  async getWeatherCity(city: string) {
+    const dataCity = await this.getCity(city);
+    const dataForecast = await this.getForecast(
+      dataCity.latitude,
+      dataCity.longitude,
+    );
+
+    return {
+      city: dataCity.name,
+      country: dataCity.country,
+      latitude: dataCity.latitude,
+      longitude: dataCity.longitude,
+      forecast: dataForecast.data,
+    };
+  }
+
   private async getCity(city: string) {
     const url = 'https://geocoding-api.open-meteo.com/v1/search';
 
