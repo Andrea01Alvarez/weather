@@ -1,5 +1,5 @@
 import { HttpService } from '@nestjs/axios';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { firstValueFrom } from 'rxjs';
 
 @Injectable()
@@ -23,36 +23,39 @@ export class WeatherService {
   }
 
   private async getCity(city: string) {
-    const url = 'https://geocoding-api.open-meteo.com/v1/search';
+    const url = 'https://nominatim.openstreetmap.org/search';
 
     const weather = await firstValueFrom(
       this.httpService.get(url, {
         params: {
-          name: city,
-          count: 1,
-          language: 'en',
+          q: city,
+          limit: 1,
           format: 'json',
+          adressdetails: 1,
+        },
+        headers: {
+          'User-Agent': 'weather-app-hn',
         },
       }),
     );
 
-    const results = weather.data.results;
+    const results = weather.data;
 
     if (!results || results.length === 0) {
-      throw new Error(`No se encontro la ciudad ${city}`);
+      throw new NotFoundException(`No se encontro la ciudad ${city}`);
     }
 
     const place = results[0];
 
     return {
-      latitude: place.latitude,
-      longitude: place.longitude,
-      name: place.name,
-      country: place.country,
+      name: place.display_name,
+      country: place.address?.country,
+      latitude: parseFloat(place.lat),
+      longitude: parseFloat(place.lon),
     };
   }
 
-  private async getForecast(latitude: number, longitude: number) {
+  async getForecast(latitude: number, longitude: number) {
     const url = 'https://api.open-meteo.com/v1/forecast';
 
     const forecast = await firstValueFrom(
@@ -71,12 +74,46 @@ export class WeatherService {
       }),
     );
 
+    const {
+      time,
+      temperature_2m,
+      relative_humidity_2m,
+      rain,
+      precipitation,
+      precipitation_probability,
+      cloud_cover_low,
+      cloud_cover_high,
+      visibility,
+      uv_index,
+      snowfall,
+      is_day,
+      sunshine_duration,
+      weather_code,
+    } = forecast.data.hourly;
+
+    const hourlyToday = {
+      time: time.slice(0, 24),
+      temperature_2m: temperature_2m.slice(0, 24),
+      relative_humidity_2m: relative_humidity_2m.slice(0, 24),
+      rain: rain.slice(0, 24),
+      precipitation: precipitation.slice(0, 24),
+      precipitation_probability: precipitation_probability.slice(0, 24),
+      cloud_cover_low: cloud_cover_low.slice(0, 24),
+      cloud_cover_high: cloud_cover_high.slice(0, 24),
+      visibility: visibility.slice(0, 24),
+      uv_index: uv_index.slice(0, 24),
+      snowfall: snowfall.slice(0, 24),
+      is_day: is_day.slice(0, 24),
+      sunshine_duration: sunshine_duration.slice(0, 24),
+      weather_code: weather_code.slice(0, 24),
+    };
+
     const dataWetaher = forecast.data;
     console.log(dataWetaher);
 
     const data = {
       current: dataWetaher.current,
-      hourly: dataWetaher.hourly,
+      hourly: hourlyToday,
       daily: dataWetaher.daily,
     };
 
